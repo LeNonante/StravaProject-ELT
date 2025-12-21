@@ -67,3 +67,6 @@ def getActivities(athlete_name):
         page += 1
         
     return all_activities
+
+def getAllAthletes():
+    return list(dico_variables.keys())

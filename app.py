@@ -1,69 +1,19 @@
-import os
-import requests
-from dotenv import load_dotenv
+from assets.strava_api_functions import getActivities, getAllAthletes
+from assets.google_sending_functions import send_data_to_bigquery
 
-load_dotenv()
-
-# Récupération des variables d'environnement
-dico_variables = {
-    "Aurelien": {
-        "client_id": os.getenv("AURELIEN_CLIENT_ID"),
-        "refresh_token": os.getenv("AURELIEN_REFRESH_TOKEN"),
-        "client_secret": os.getenv("AURELIEN_CLIENT_SECRET")
+mes_donnees = [
+    {
+        "activity_id": 12345,
+        "athlete_name": "Aurelien",
+        "ingestion_datetime": "1766340384",
+        "raw_data": {"distance": 10000, "type": "Run"} # Si ta colonne est TYPE JSON
     },
-    "Louis": {
-        "client_id": os.getenv("AURELIEN_CLIENT_ID"),
-        "refresh_token": os.getenv("AURELIEN_REFRESH_TOKEN"),
-        "client_secret": os.getenv("AURELIEN_CLIENT_SECRET")
+    {
+        "activity_id": 67890,
+        "athlete_name": "Aurelien",
+        "ingestion_datetime": "1766340384",
+        "raw_data": {"distance": 5000, "type": "Ride"}
     }
-}
+]
 
-def refresh_access_token(athlete_name):
-    if athlete_name not in dico_variables:
-        raise ValueError("Athlete not found in configuration.")
-    
-    client_id = dico_variables[athlete_name]["client_id"]
-    refresh_token = dico_variables[athlete_name]["refresh_token"]
-    client_secret = dico_variables[athlete_name]["client_secret"]
-    
-    url = "https://www.strava.com/oauth/token"
-    
-    payload = {
-        'client_id': client_id,
-        'client_secret': client_secret,
-        'grant_type': 'refresh_token',
-        'refresh_token': refresh_token
-    }
-    
-    print(f"Demande de rafraîchissement du token pour {athlete_name}...")
-    response = requests.post(url, data=payload)
-    
-    if response.status_code == 200:
-        data = response.json()
-        return data['access_token']
-    else:
-        return None, None
-
-def getActivities(athlete_name):
-    url = "https://www.strava.com/api/v3/athlete/activities"
-    access_token=refresh_access_token(athlete_name)
-    headers = {"Authorization": f"Bearer {access_token}"}
-    
-    all_activities = []
-    page = 1
-    
-    while True:
-        # On demande 200 activités par page pour aller vite
-        params = {'per_page': 200, 'page': page}
-        response = requests.get(url, headers=headers, params=params)
-        
-        data = response.json()
-        
-        # Si la liste est vide, on a fini
-        if not data:
-            break
-            
-        all_activities.extend(data)
-        page += 1
-        
-    return all_activities
+send_data_to_bigquery(mes_donnees)
