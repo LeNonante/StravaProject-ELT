@@ -2,19 +2,22 @@ from google.cloud import bigquery
 import os
 os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "credentials.json"
 
-#Lister les tables dans un dataset
 client = bigquery.Client()
+"""
+#Lister les tables dans un dataset
 dataset_id = 'dashboardstrava-grafana.strava_data'
 tables = client.list_tables(dataset_id)
+
 
 print("Connexion réussie ! Tables trouvées :")
 for table in tables:
     print(f"- {table.table_id}")
-    
+"""    
+
 #Envoi de données à une table
-def send_data_to_bigquery(data):
-    table_ref = 'dashboardstrava-grafana.strava_data.test_table_aurelien'
-    table = 'test_table_aurelien'
+def send_data_to_bigquery(data, project_id, dataset_id, table_id):
+    table_ref = f'{project_id}.{dataset_id}.{table_id}'
+    table = table_id
     
     # 2. Configuration du Job de chargement
     job_config = bigquery.LoadJobConfig(
@@ -45,3 +48,33 @@ def send_data_to_bigquery(data):
         
         
 
+def get_last_timestamp(project_id, dataset_id, table_id, column_name="ingestion_datetime"):
+    """
+    Récupère la date la plus récente d'une colonne.
+    Retourne un timestamp UNIX (secondes) prêt pour l'API Strava.
+    """
+    full_table_id = f"{project_id}.{dataset_id}.{table_id}"
+    
+    # La requête SQL : On cherche le MAX de la colonne
+    sql = f"""
+        SELECT MAX({column_name}) as max_date
+        FROM `{full_table_id}`
+    """
+
+    try:
+        job = client.query(sql)
+        result = list(job.result()) # On exécute et on transforme en liste
+        
+        # On récupère la valeur de la première (et seule) ligne
+        last_date = result[0].max_date
+        
+        if last_date:
+            # Strava a besoin d'un timestamp UNIX (ex: 1704067200)
+            return int(last_date.timestamp())
+        else:
+            # Si last_date est None (Table vide), on retourne 0
+            return 0
+            
+    except Exception as e:
+        print(f"Erreur (ou table inexistante) : {e}")
+        return 0

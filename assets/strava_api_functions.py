@@ -12,9 +12,9 @@ dico_variables = {
         "client_secret": os.getenv("AURELIEN_CLIENT_SECRET")
     },
     "Louis": {
-        "client_id": os.getenv("AURELIEN_CLIENT_ID"),
-        "refresh_token": os.getenv("AURELIEN_REFRESH_TOKEN"),
-        "client_secret": os.getenv("AURELIEN_CLIENT_SECRET")
+        "client_id": os.getenv("LOUIS_CLIENT_ID"),
+        "refresh_token": os.getenv("LOUIS_REFRESH_TOKEN"),
+        "client_secret": os.getenv("LOUIS_CLIENT_SECRET")
     }
 }
 
@@ -44,7 +44,7 @@ def refresh_access_token(athlete_name):
     else:
         return None, None
 
-def getActivities(athlete_name):
+def getActivities(athlete_name, after_timestamp=None):
     url = "https://www.strava.com/api/v3/athlete/activities"
     access_token=refresh_access_token(athlete_name)
     headers = {"Authorization": f"Bearer {access_token}"}
@@ -54,7 +54,7 @@ def getActivities(athlete_name):
     
     while True:
         # On demande 200 activités par page pour aller vite
-        params = {'per_page': 200, 'page': page}
+        params = {'per_page': 200, 'page': page, 'after': after_timestamp}
         response = requests.get(url, headers=headers, params=params)
         
         data = response.json()
@@ -65,7 +65,6 @@ def getActivities(athlete_name):
             
         all_activities.extend(data)
         page += 1
-        
     return all_activities
 
 def getAllAthletes():
