@@ -25,7 +25,8 @@ from assets.strava_ELT_functions import (
     get_strava_activities, 
     get_bigquery_client, 
     get_last_activity_date,
-    load_json_data
+    load_json_data,
+    inject_timestamp
 )
 
 load_dotenv()
@@ -134,25 +135,8 @@ def main():
     # Boucle sur chaque utilisateur defini en haut
     for user in USERS_TO_SYNC:
         process_user(bq_client, user)
-  # --- LOGGING DE L'EXECUTION ---
-    try:
-        logger.info("Enregistrement du log d'execution...")
-        
-        # On ne met QUE la colonne qui existe dans ta table
-        log_row = [{
-            "execution_ts": datetime.now().isoformat()
-        }]
-        
-        table_ref = f"{DATASET_ID}.{TABLE_LOGS}"
-        
-        # Envoi vers BigQuery
-        job = bq_client.load_table_from_json(log_row, table_ref)
-        job.result() # Attente de la validation
-        
-        logger.info("Date d'execution enregistrée avec succès.")
-
-    except Exception as e:
-        logger.error(f"Impossible d'inserer le log : {e}")
+    inject_timestamp(bq_client, DATASET_ID, "elt_executions", [{"execution_ts": datetime.utcnow().isoformat()}])
+    
 
 if __name__ == "__main__":
     main()
