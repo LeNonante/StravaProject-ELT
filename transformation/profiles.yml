@@ -1,0 +1,25 @@
+transformation_docker:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: service-account
+      project: dashboardstrava-grafana
+      dataset: strava_data
+      threads: 1
+      # C'est ici l'astuce : on met le chemin tel qu'il sera DANS Docker
+      keyfile: /app/ingestion/credentials.json
+      location: EU
+
+transformation:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: service-account
+      project: dashboardstrava-grafana
+      dataset: strava_data
+      threads: 1
+      # C'est ici l'astuce : on met le chemin tel qu'il sera DANS Docker
+      keyfile: D:\Aurelien\Documents\GitHub\StravaProject-ELT\ingestion\credentials.json
+      location: EU
