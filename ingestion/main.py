@@ -42,6 +42,7 @@ CREDENTIALS_FILE = os.path.join(BASE_DIR, "credentials.json")
 # --- CONFIGURATION GLOBALE ---
 DATASET_ID = "dashboardstrava-grafana.strava_data"
 TABLE_TARGET = "raw_activities"
+TABLE_LOGS = "elt_executions"
 
 # Liste des utilisateurs a traiter
 # On associe le "Nom" qui ira dans la BDD avec le "Prefixe" des variables .env
@@ -60,7 +61,7 @@ def to_epoch(date_str):
     """Convertit une string ISO en timestamp int."""
     if not date_str:
         return None
-    dt = datetime.datetime.fromisoformat(date_str.replace('Z', '+00:00'))
+    dt = datetime.fromisoformat(date_str.replace('Z', '+00:00'))
     return int(dt.timestamp())
 
 def process_user(bq_client, user_config):
@@ -133,6 +134,25 @@ def main():
     # Boucle sur chaque utilisateur defini en haut
     for user in USERS_TO_SYNC:
         process_user(bq_client, user)
+  # --- LOGGING DE L'EXECUTION ---
+    try:
+        logger.info("Enregistrement du log d'execution...")
+        
+        # On ne met QUE la colonne qui existe dans ta table
+        log_row = [{
+            "execution_ts": datetime.now().isoformat()
+        }]
+        
+        table_ref = f"{DATASET_ID}.{TABLE_LOGS}"
+        
+        # Envoi vers BigQuery
+        job = bq_client.load_table_from_json(log_row, table_ref)
+        job.result() # Attente de la validation
+        
+        logger.info("Date d'execution enregistrée avec succès.")
+
+    except Exception as e:
+        logger.error(f"Impossible d'inserer le log : {e}")
 
 if __name__ == "__main__":
     main()
